@@ -4,6 +4,10 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Navbar from './components/Navbar';
 import ModalPlanejamento from './components/ModalPlanejamento';
+import Planejamento from './pages/Planejamento';
+import Calendario from './pages/Calendario';
+import Relatorios from './pages/Relatorios';
+import Kits from './pages/Kits';
 
 function RotaPrivada({ children, onNovoPlanejamento }) {
   const token = localStorage.getItem('central_mkt_token');
@@ -37,19 +41,35 @@ export default function App() {
         />
         <Route
           path="/calendario"
-          element={<RotaPrivada onNovoPlanejamento={abrirModal}><h1>Calendário (Etapa 3)</h1></RotaPrivada>}
+          element={
+            <RotaPrivada onNovoPlanejamento="{abrirModal}">
+              <Calendario onNovoPlanejamento="{abrirModal}" refreshKey="{refreshKey}" />
+            </RotaPrivada>
+          }
         />
         <Route
           path="/planejamento"
-          element={<RotaPrivada onNovoPlanejamento={abrirModal}><h1>Planejamento (Etapa 3)</h1></RotaPrivada>}
+          element={
+            <RotaPrivada onNovoPlanejamento="{abrirModal}">
+              <Planejamento onNovoPlanejamento="{abrirModal}" refreshKey="{refreshKey}" />
+            </RotaPrivada>
+          }
         />
         <Route
           path="/relatorios"
-          element={<RotaPrivada onNovoPlanejamento={abrirModal}><h1>Relatórios (Etapa 4)</h1></RotaPrivada>}
+          element={
+            <RotaPrivada onNovoPlanejamento="{abrirModal}">
+              <Relatorios refreshKey="{refreshKey}" />
+            </RotaPrivada>
+          }
         />
         <Route
           path="/kits"
-          element={<RotaPrivada onNovoPlanejamento={abrirModal}><h1>Kits Onboarding (Etapa 5)</h1></RotaPrivada>}
+          element={
+            <RotaPrivada onNovoPlanejamento={abrirModal}>
+              <Kits />
+            </RotaPrivada>
+          }
         />
       </Routes>
 
