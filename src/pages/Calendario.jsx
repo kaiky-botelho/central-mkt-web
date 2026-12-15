@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import ModalPlanejamento from '../components/ModalPlanejamento';
 import './Calendario.css';
 
 const DIAS_SEMANA = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
@@ -23,7 +24,7 @@ const STATUS_LABEL = {
     NAO_PUBLICADO: 'NÃO PUBLICADO'
 };
 
-export default function Calendario({ onNovoPlanejamento, refreshKey }) {
+export default function Calendario({ refreshKey }) {
     const hoje = new Date();
 
     const [aba, setAba] = useState('ANO'); // ANO | MES | SEMANA | EDITORIAL
@@ -40,6 +41,8 @@ export default function Calendario({ onNovoPlanejamento, refreshKey }) {
     const [publicacoes, setPublicacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [detalhe, setDetalhe] = useState(null);
+    const [modalAberto, setModalAberto] = useState(false);
+    const [reloadLocal, setReloadLocal] = useState(0);
 
     useEffect(() => {
         async function carregarTudo() {
@@ -53,7 +56,7 @@ export default function Calendario({ onNovoPlanejamento, refreshKey }) {
         }
 
         carregarTudo();
-    }, [refreshKey]);
+    }, [refreshKey, reloadLocal]);
 
     function isMesmoDia(d1, d2) {
         return (
@@ -180,7 +183,11 @@ export default function Calendario({ onNovoPlanejamento, refreshKey }) {
                     <h1 className="page-title">Calendário</h1>
                 </div>
 
-                <button className="btn-primary" onClick={onNovoPlanejamento}>
+                <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setModalAberto(true)}
+                >
                     + Novo Planejamento
                 </button>
             </div>
@@ -430,7 +437,7 @@ export default function Calendario({ onNovoPlanejamento, refreshKey }) {
                                         <button
                                             type="button"
                                             className="cal-side-btn"
-                                            onClick={onNovoPlanejamento}
+                                            onClick={() => setModalAberto(true)}
                                         >
                                             + Novo Planejamento
                                         </button>
@@ -591,6 +598,13 @@ export default function Calendario({ onNovoPlanejamento, refreshKey }) {
                     )}
                 </>
             )}
+
+            {/* MODAL DE NOVO PLANEJAMENTO */}
+            <ModalPlanejamento
+                aberto={modalAberto}
+                onFechar={() => setModalAberto(false)}
+                onSucesso={() => setReloadLocal((k) => k + 1)}
+            />
 
             {/* MODAL DE DETALHES */}
             {detalhe && (
