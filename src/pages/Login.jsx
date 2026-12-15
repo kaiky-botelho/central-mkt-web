@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './Login.css';
 
+const LOGIN_IMAGE_URL =
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80';
+
 export default function Login() {
     const [email, setEmail] = useState('');
     const [senha, setSenha] = useState('');
@@ -31,23 +34,24 @@ export default function Login() {
 
     return (
         <div className="login-page">
-            {/* Logo discreta no topo esquerdo */}
             <header className="login-brand">
-                <span className="brand-dot" />
-                <span className="brand-name">central.mkt</span>
+                <span className="brand-name">CENTRAL.MKT</span>
             </header>
 
             <main className="login-layout">
-                {/* Coluna esquerda: Formulário clean */}
+                {/* Coluna esquerda: Formulário */}
                 <section className="login-form-section">
                     <div className="login-box">
-                        <span className="eyebrow">Central do Marketing</span>
-                        <h1 className="login-title">Entrar no painel</h1>
+                        <span className="eyebrow">CENTRAL DO MARKETING</span>
+                        <h1 className="login-title">ACESSE O PAINEL</h1>
+                        <p className="login-subtitle">
+                            Entre com suas credenciais para gerenciar conteúdos, calendário e kits.
+                        </p>
 
                         <form onSubmit={handleSubmit} className="login-form">
                             <div className="form-group">
                                 <label htmlFor="email" className="form-label">
-                                    E-mail
+                                    E-MAIL
                                 </label>
                                 <input
                                     id="email"
@@ -62,7 +66,7 @@ export default function Login() {
 
                             <div className="form-group">
                                 <label htmlFor="senha" className="form-label">
-                                    Senha
+                                    SENHA
                                 </label>
                                 <input
                                     id="senha"
@@ -82,70 +86,32 @@ export default function Login() {
                                 className="login-btn"
                                 disabled={carregando}
                             >
-                                {carregando ? 'Entrando...' : 'Entrar no Painel'}
+                                {carregando ? 'ENTRANDO...' : 'ENTRAR NO PAINEL →'}
                             </button>
                         </form>
                     </div>
                 </section>
 
-                {/* Coluna direita: Painel ilustrado estilo editorial */}
+                {/* Coluna direita: Card editorial com foto */}
                 <aside className="login-visual-section" aria-hidden="true">
                     <div className="visual-card">
-                        {/* Recortes decorativos topo/base inspirados no card da ref */}
                         <span className="visual-notch visual-notch-top" />
                         <span className="visual-notch visual-notch-bottom" />
 
-                        <div className="visual-inner-frame">
-                            {/* Ilustração vetorial leve (pode trocar por um <img> depois) */}
-                            <svg
-                                className="visual-svg"
-                                viewBox="0 0 420 460"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                {/* Fundo rosa suave interno */}
-                                <rect x="46" y="42" width="328" height="376" rx="18" fill="#FF8EC7" />
+                        <div className="visual-photo-wrapper">
+                            <img
+                                src={LOGIN_IMAGE_URL}
+                                alt=""
+                                className="visual-photo"
+                            />
+                            <div className="visual-overlay" />
 
-                                {/* Brilhos / estrelas */}
-                                <path d="M90 88L95 74L100 88L114 93L100 98L95 112L90 98L76 93L90 88Z" fill="#FFFFFF" />
-                                <path d="M332 340L335 330L338 340L348 343L338 346L335 356L332 346L322 343L332 340Z" fill="#FFFFFF" />
-
-                                {/* Card flutuante de campanha */}
-                                <rect x="86" y="135" width="248" height="160" rx="20" fill="#FFFFFF" stroke="#18181B" strokeWidth="3.5" />
-                                <circle cx="112" cy="161" r="6" fill="#008A4B" />
-                                <circle cx="132" cy="161" r="6" fill="#FFB800" />
-                                <circle cx="152" cy="161" r="6" fill="#FF5A5F" />
-
-                                {/* Gráfico estilizado dentro do card */}
-                                <rect x="112" y="232" width="28" height="40" rx="8" fill="#18181B" />
-                                <rect x="154" y="206" width="28" height="66" rx="8" fill="#FFB800" stroke="#18181B" strokeWidth="3" />
-                                <rect x="196" y="218" width="28" height="54" rx="8" fill="#18181B" />
-                                <rect x="238" y="182" width="28" height="90" rx="8" fill="#008A4B" stroke="#18181B" strokeWidth="3" />
-                                <rect x="280" y="196" width="28" height="76" rx="8" fill="#FF8EC7" stroke="#18181B" strokeWidth="3" />
-
-                                {/* Balão / megafone editorial */}
-                                <rect x="220" y="76" width="128" height="52" rx="26" fill="#FFB800" stroke="#18181B" strokeWidth="3.5" />
-                                <text
-                                    x="284"
-                                    y="108"
-                                    textAnchor="middle"
-                                    fill="#18181B"
-                                    fontSize="16"
-                                    fontWeight="800"
-                                    fontFamily="sans-serif"
-                                >
-                                    +142% ROI
-                                </text>
-
-                                {/* Pill inferior */}
-                                <rect x="74" y="328" width="174" height="46" rx="23" fill="#FFFFFF" stroke="#18181B" strokeWidth="3.5" />
-                                <circle cx="100" cy="351" r="10" fill="#008A4B" />
-                                <rect x="120" y="345" width="106" height="12" rx="6" fill="#18181B" />
-                            </svg>
-
-                            <p className="visual-caption">
-                                Campanhas, métricas e rotina criativa num só lugar.
-                            </p>
+                            <div className="visual-footer-badge">
+                                <span className="visual-badge-tag">SISTEMA INTERNO</span>
+                                <p className="visual-badge-text">
+                                    Planejamento, ritmo semanal e execução em um só lugar.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </aside>
