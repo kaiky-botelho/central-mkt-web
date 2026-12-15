@@ -4,7 +4,7 @@ import api from '../services/api';
 import './Login.css';
 
 const LOGIN_IMAGE_URL =
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80';
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZrQ3tO67SR1KgiXsPT2sJUrUZkWyGT-wOgGWQdJUTxvBQCeg4PiMfozVI&s=10';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -92,7 +92,7 @@ export default function Login() {
                     </div>
                 </section>
 
-                {/* Coluna direita: Card editorial com foto */}
+                {/* Coluna direita: Card editorial com a sua imagem */}
                 <aside className="login-visual-section" aria-hidden="true">
                     <div className="visual-card">
                         <span className="visual-notch visual-notch-top" />
@@ -104,14 +104,6 @@ export default function Login() {
                                 alt=""
                                 className="visual-photo"
                             />
-                            <div className="visual-overlay" />
-
-                            <div className="visual-footer-badge">
-                                <span className="visual-badge-tag">SISTEMA INTERNO</span>
-                                <p className="visual-badge-text">
-                                    Planejamento, ritmo semanal e execução em um só lugar.
-                                </p>
-                            </div>
                         </div>
                     </div>
                 </aside>
