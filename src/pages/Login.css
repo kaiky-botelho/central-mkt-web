@@ -1,63 +1,258 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg-page: #ffffff;
+    --text-main: #111111;
+    --text-muted: #6b7280;
+    --border-input: #cbd5e1;
+    --border-focus: #111111;
+    --accent: #008a4b;         /* Verde editorial da ref 2 — troque pela cor da sua marca */
+    --accent-hover: #00703c;
+    --error-bg: #fef2f2;
+    --error-text: #dc2626;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 .login-page {
     min-height: 100vh;
+    background-color: var(--bg-page);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text-main);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Logo no canto superior esquerdo */
+.login-brand {
+    position: absolute;
+    top: 28px;
+    left: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+}
+
+.brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background-color: var(--accent);
+}
+
+.brand-name {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+}
+
+/* Grid dividido (formulário + card ilustrado) */
+.login-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+}
+
+/* Coluna do formulário */
+.login-form-section {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding: 96px 32px 48px;
 }
 
-.login-card {
+.login-box {
     width: 100%;
-    max-width: 420px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    padding: 40px;
+    max-width: 380px;
+}
+
+.eyebrow {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 10px;
 }
 
 .login-title {
-    font-size: 32px;
+    font-size: 2rem;
     font-weight: 800;
     letter-spacing: -0.03em;
-    margin-bottom: 28px;
+    margin: 0 0 32px 0;
+    color: var(--text-main);
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
 }
 
 .form-group {
-    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 .form-label {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    padding-left: 14px;
 }
 
+/* Inputs em formato pílula */
 .form-input {
     width: 100%;
-    border: none;
-    border-bottom: 1px solid var(--border-color);
-    padding: 10px 0;
-    font-size: 15px;
-    font-family: var(--font-sans);
-    background: transparent;
+    height: 50px;
+    padding: 0 20px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--text-main);
+    background-color: #ffffff;
+    border: 1.5px solid var(--border-input);
+    border-radius: 999px;
     outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-input::placeholder {
+    color: #94a3b8;
 }
 
 .form-input:focus {
-    border-bottom-color: var(--accent);
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
 }
 
+/* Mensagem de erro */
 .login-error {
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    margin-bottom: 16px;
+    margin: 2px 0 0;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--error-text);
+    background-color: var(--error-bg);
+    border-radius: 14px;
+    text-align: center;
 }
 
+/* Botão principal em pílula */
 .login-btn {
-    width: 100%;
     margin-top: 8px;
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--accent);
+    color: #ffffff;
+    font-size: 0.98rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.login-btn:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+.login-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.login-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Coluna direita ilustrada */
+.login-visual-section {
+    padding: 24px 24px 24px 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+}
+
+.visual-card {
+    position: relative;
+    width: 100%;
+    background-color: var(--accent);
+    border-radius: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    overflow: hidden;
+}
+
+/* Detalhes de recorte branco no topo e na base (como na ref 2) */
+.visual-notch {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 20px;
+    background-color: var(--bg-page);
+}
+
+.visual-notch-top {
+    top: 0;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+}
+
+.visual-notch-bottom {
+    bottom: 0;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+
+.visual-inner-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 420px;
+    width: 100%;
+}
+
+.visual-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.visual-caption {
+    margin: 12px 0 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    text-align: center;
+    max-width: 300px;
+    line-height: 1.45;
+}
+
+/* Responsivo: no mobile fica minimalista centralizado (estilo note) */
+@media (max-width: 900px) {
+    .login-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .login-visual-section {
+        display: none;
+    }
+
+    .login-brand {
+        top: 22px;
+        left: 24px;
+    }
 }
