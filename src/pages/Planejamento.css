@@ -200,3 +200,95 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== PAGINAÇÃO ===== */
+.plan-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e5e5;
+    flex-wrap: wrap;
+}
+
+.plan-page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.plan-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #171717;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.plan-page-btn:hover:not(:disabled) {
+    border-color: #171717;
+    background: #f5f5f5;
+}
+
+.plan-page-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+}
+
+.plan-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.plan-page-dots {
+    padding: 0 4px;
+    color: #737373;
+    font-weight: 600;
+}
+
+/* ===== CORES DAS TAGS DE STATUS ===== */
+.badge.status-rascunho {
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.badge.status-aguardando {
+    background-color: #fef3c7;
+    color: #b45309;
+    border-color: #fcd34d;
+}
+
+.badge.status-producao {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+}
+
+.badge.status-publicado {
+    background-color: #dcfce7;
+    color: #15803d;
+    border-color: #86efac;
+}
+
+.badge.status-atraso {
+    background-color: #ffedd5;
+    color: #c2410c;
+    border-color: #fdba74;
+}
+
+.badge.status-nao-publicado {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}

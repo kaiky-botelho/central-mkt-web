@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import ModalPlanejamento from '../components/ModalPlanejamento';
 import './Planejamento.css';
+
+const ITENS_POR_PAGINA = 12;
 
 const STATUS_LABEL = {
     RASCUNHO: 'Rascunho',
@@ -11,12 +14,22 @@ const STATUS_LABEL = {
     NAO_PUBLICADO: 'Não publicado'
 };
 
+const STATUS_CLASS = {
+    RASCUNHO: 'status-rascunho',
+    AGUARDANDO: 'status-aguardando',
+    EM_PRODUCAO: 'status-producao',
+    PUBLICADO_NO_PRAZO: 'status-publicado',
+    PUBLICADO_COM_ATRASO: 'status-atraso',
+    NAO_PUBLICADO: 'status-nao-publicado'
+};
+
 export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
     const [publicacoes, setPublicacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
 
     const [aba, setAba] = useState('TODOS');
     const [filtroCanal, setFiltroCanal] = useState('TODOS');
+    const [paginaAtual, setPaginaAtual] = useState(1);
 
     const [pubSelecionada, setPubSelecionada] = useState(null);
     const [dataReal, setDataReal] = useState('');
@@ -24,6 +37,9 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
     const [linkPublicacao, setLinkPublicacao] = useState('');
     const [urlImagem, setUrlImagem] = useState('');
     const [salvando, setSalvando] = useState(false);
+
+    const [modalAberto, setModalAberto] = useState(false);
+    const [publicacaoEditando, setPublicacaoEditando] = useState(null);
 
     async function carregar() {
         setCarregando(true);
@@ -38,6 +54,25 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
     useEffect(() => {
         carregar();
     }, [refreshKey]);
+
+    // Volta para a página 1 sempre que mudar aba ou canal
+    useEffect(() => {
+        setPaginaAtual(1);
+    }, [aba, filtroCanal]);
+
+    function abrirNovo() {
+        if (onNovoPlanejamento) {
+            onNovoPlanejamento();
+            return;
+        }
+        setPublicacaoEditando(null);
+        setModalAberto(true);
+    }
+
+    function abrirEdicao(pub) {
+        setPublicacaoEditando(pub);
+        setModalAberto(true);
+    }
 
     function abrirModalPublicar(pub) {
         const agora = new Date();
@@ -122,6 +157,38 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
         return true;
     });
 
+    // ===== PAGINAÇÃO =====
+    const totalPaginas = Math.max(1, Math.ceil(filtradas.length / ITENS_POR_PAGINA));
+    const paginaSegura = Math.min(paginaAtual, totalPaginas);
+    const inicio = (paginaSegura - 1) * ITENS_POR_PAGINA;
+    const paginadas = filtradas.slice(inicio, inicio + ITENS_POR_PAGINA);
+
+    function irParaPagina(novaPagina) {
+        if (novaPagina < 1 || novaPagina > totalPaginas) return;
+        setPaginaAtual(novaPagina);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function gerarNumerosPagina() {
+        if (totalPaginas <= 7) {
+            return Array.from({ length: totalPaginas }, (_, i) => i + 1);
+        }
+
+        const paginas = [1];
+        if (paginaSegura > 3) paginas.push('...');
+
+        const start = Math.max(2, paginaSegura - 1);
+        const end = Math.min(totalPaginas - 1, paginaSegura + 1);
+        for (let i = start; i <= end; i++) {
+            paginas.push(i);
+        }
+
+        if (paginaSegura < totalPaginas - 2) paginas.push('...');
+        paginas.push(totalPaginas);
+
+        return paginas;
+    }
+
     const canais = ['TODOS', ...new Set(publicacoes.map((p) => p.canal).filter(Boolean))];
 
     return (
@@ -132,7 +199,7 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
                     <h1 className="page-title">Planejamento</h1>
                 </div>
 
-                <button className="btn-primary" onClick={onNovoPlanejamento}>
+                <button className="btn-primary" onClick={abrirNovo}>
                     + Novo Planejamento
                 </button>
             </div>
@@ -170,7 +237,10 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
                     </div>
                 </div>
 
-                <span className="plan-count">{filtradas.length} conteúdos</span>
+                <span className="plan-count">
+                    {filtradas.length} conteúdos
+                    {totalPaginas > 1 ? ` · Página ${paginaSegura} de ${totalPaginas}` : ''}
+                </span>
             </div>
 
             {carregando ? (
@@ -178,75 +248,134 @@ export default function Planejamento({ onNovoPlanejamento, refreshKey }) {
             ) : filtradas.length === 0 ? (
                 <p className="empty-state">Nenhum conteúdo encontrado para esse filtro.</p>
             ) : (
-                <div className="plan-grid">
-                    {filtradas.map((pub) => {
-                        const d = new Date(pub.dataPlanejada);
-                        const dataStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-                        const horaStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                        const jaPostado = ['PUBLICADO_NO_PRAZO', 'PUBLICADO_COM_ATRASO'].includes(pub.status);
+                <>
+                    <div className="plan-grid">
+                        {paginadas.map((pub) => {
+                            const d = new Date(pub.dataPlanejada);
+                            const dataStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                            const horaStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                            const jaPostado = ['PUBLICADO_NO_PRAZO', 'PUBLICADO_COM_ATRASO'].includes(pub.status);
+                            const statusClass = STATUS_CLASS[pub.status] || 'status-rascunho';
 
-                        return (
-                            <article className="plan-card" key={pub.id}>
-                                <div>
-                                    {jaPostado && pub.urlImagem && (
-                                        <img src={pub.urlImagem} alt={pub.titulo} className="plan-thumb" />
-                                    )}
-
-                                    <div className="plan-body">
-                                        <div className="plan-top-meta">
-                                            <span className="plan-date">{dataStr} / {horaStr}</span>
-                                            <span
-                                                className={`badge ${pub.status === 'PUBLICADO_COM_ATRASO' ? 'badge-danger' : ''
-                                                    }`}
-                                            >
-                                                {STATUS_LABEL[pub.status] || pub.status}
-                                            </span>
-                                        </div>
-
-                                        <h3 className="plan-title">{pub.titulo}</h3>
-                                        <div className="plan-channel">
-                                            {pub.canal} / {pub.formato}
-                                        </div>
-
-                                        {pub.legenda && <p className="plan-legenda">{pub.legenda}</p>}
-                                    </div>
-                                </div>
-
-                                <div className="plan-footer">
-                                    {jaPostado && pub.linkPublicacao && (
-                                        <a
-                                            href={pub.linkPublicacao}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="plan-link"
-                                        >
-                                            Ver post →
-                                        </a>
-                                    )}
-
-                                    <div className="plan-actions">
-                                        {!jaPostado && (
-                                            <button
-                                                className="btn-primary"
-                                                onClick={() => abrirModalPublicar(pub)}
-                                            >
-                                                Marcar postada
-                                            </button>
+                            return (
+                                <article className="plan-card" key={pub.id}>
+                                    <div>
+                                        {jaPostado && pub.urlImagem && (
+                                            <img src={pub.urlImagem} alt={pub.titulo} className="plan-thumb" />
                                         )}
-                                        <button
-                                            className="btn-outline"
-                                            onClick={() => handleExcluir(pub.id)}
-                                        >
-                                            Excluir
-                                        </button>
+
+                                        <div className="plan-body">
+                                            <div className="plan-top-meta">
+                                                <span className="plan-date">{dataStr} / {horaStr}</span>
+                                                <span className={`badge ${statusClass}`}>
+                                                    {STATUS_LABEL[pub.status] || pub.status}
+                                                </span>
+                                            </div>
+
+                                            <h3 className="plan-title">{pub.titulo}</h3>
+                                            <div className="plan-channel">
+                                                {pub.canal} / {pub.formato}
+                                            </div>
+
+                                            {pub.legenda && <p className="plan-legenda">{pub.legenda}</p>}
+                                        </div>
                                     </div>
-                                </div>
-                            </article>
-                        );
-                    })}
-                </div>
+
+                                    <div className="plan-footer">
+                                        {jaPostado && pub.linkPublicacao && (
+                                            <a
+                                                href={pub.linkPublicacao}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="plan-link"
+                                            >
+                                                Ver post →
+                                            </a>
+                                        )}
+
+                                        <div className="plan-actions">
+                                            {!jaPostado && (
+                                                <button
+                                                    className="btn-primary"
+                                                    onClick={() => abrirModalPublicar(pub)}
+                                                >
+                                                    Marcar postada
+                                                </button>
+                                            )}
+                                            <button
+                                                className="btn-outline"
+                                                onClick={() => abrirEdicao(pub)}
+                                            >
+                                                Editar
+                                            </button>
+                                            <button
+                                                className="btn-outline"
+                                                onClick={() => handleExcluir(pub.id)}
+                                            >
+                                                Excluir
+                                            </button>
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+
+                    {totalPaginas > 1 && (
+                        <nav className="plan-pagination" aria-label="Paginação do planejamento">
+                            <button
+                                type="button"
+                                className="plan-page-btn"
+                                disabled={paginaSegura === 1}
+                                onClick={() => irParaPagina(paginaSegura - 1)}
+                            >
+                                ← Anterior
+                            </button>
+
+                            <div className="plan-page-numbers">
+                                {gerarNumerosPagina().map((item, idx) =>
+                                    item === '...' ? (
+                                        <span key={`dots-${idx}`} className="plan-page-dots">
+                                            …
+                                        </span>
+                                    ) : (
+                                        <button
+                                            key={item}
+                                            type="button"
+                                            className={`plan-page-btn ${paginaSegura === item ? 'active' : ''}`}
+                                            onClick={() => irParaPagina(item)}
+                                        >
+                                            {item}
+                                        </button>
+                                    )
+                                )}
+                            </div>
+
+                            <button
+                                type="button"
+                                className="plan-page-btn"
+                                disabled={paginaSegura === totalPaginas}
+                                onClick={() => irParaPagina(paginaSegura + 1)}
+                            >
+                                Próxima →
+                            </button>
+                        </nav>
+                    )}
+                </>
             )}
 
+            {/* MODAL DE CRIAR / EDITAR PLANEJAMENTO */}
+            <ModalPlanejamento
+                aberto={modalAberto}
+                publicacaoParaEditar={publicacaoEditando}
+                onFechar={() => {
+                    setModalAberto(false);
+                    setPublicacaoEditando(null);
+                }}
+                onSucesso={carregar}
+            />
+
+            {/* MODAL DE MARCAR COMO PUBLICADA */}
             {pubSelecionada && (
                 <div className="modal-overlay" onClick={() => setPubSelecionada(null)}>
                     <div className="modal-box" onClick={(e) => e.stopPropagation()}>

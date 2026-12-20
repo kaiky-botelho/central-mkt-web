@@ -13,7 +13,10 @@ const STATUS_LABEL = {
 
 export default function Relatorios({ refreshKey }) {
     const [publicacoes, setPublicacoes] = useState([]);
+    const [kits, setKits] = useState([]);
     const [carregando, setCarregando] = useState(true);
+    const [carregandoKits, setCarregandoKits] = useState(true);
+    const [erroKits, setErroKits] = useState('');
     const [periodo, setPeriodo] = useState('MES_ATUAL');
     const [filtroCanal, setFiltroCanal] = useState('TODOS');
 
@@ -29,31 +32,63 @@ export default function Relatorios({ refreshKey }) {
         }
 
         carregar();
+
+        async function carregarKits() {
+            setCarregandoKits(true);
+            setErroKits('');
+            try {
+                const { data } = await api.get('/kits');
+                setKits(data || []);
+            } catch (err) {
+                setErroKits(err.response?.data?.erro || 'Erro ao carregar movimentações dos kits.');
+            } finally {
+                setCarregandoKits(false);
+            }
+        }
+
+        carregarKits();
     }, [refreshKey]);
 
     const agora = new Date();
 
-    const filtradas = publicacoes.filter((pub) => {
-        const data = new Date(pub.dataPlanejada);
+    function estaNoPeriodo(valorData) {
+        const data = new Date(valorData);
+        if (Number.isNaN(data.getTime())) return false;
 
         if (periodo === 'MES_ATUAL') {
-            if (data.getMonth() !== agora.getMonth() || data.getFullYear() !== agora.getFullYear()) {
-                return false;
-            }
-        } else if (periodo === 'ULTIMOS_90') {
-            const limite = new Date();
-            limite.setDate(agora.getDate() - 90);
-            if (data < limite) return false;
-        } else if (periodo === 'ANO_ATUAL') {
-            if (data.getFullYear() !== agora.getFullYear()) return false;
+            return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
         }
+        if (periodo === 'ULTIMOS_90') {
+            const limite = new Date(agora);
+            limite.setDate(agora.getDate() - 90);
+            return data >= limite;
+        }
+        if (periodo === 'ANO_ATUAL') {
+            return data.getFullYear() === agora.getFullYear();
+        }
+        return true;
+    }
 
+    const filtradas = publicacoes.filter((pub) => {
         if (filtroCanal !== 'TODOS' && pub.canal !== filtroCanal) {
             return false;
         }
 
-        return true;
+        return estaNoPeriodo(pub.dataPlanejada);
     });
+
+    const movimentacoesKits = kits
+        .flatMap((kit) =>
+            (kit.movimentacoes || []).map((mov) => ({
+                ...mov,
+                kitNome: kit.nome
+            }))
+        )
+        .filter((mov) => estaNoPeriodo(mov.criadoEm))
+        .sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+    const kitsMontados = movimentacoesKits
+        .filter((mov) => mov.tipo === 'SAIDA')
+        .reduce((total, mov) => total + (mov.quantidade || 0), 0);
 
     const canaisDisponiveis = ['TODOS', ...new Set(publicacoes.map((p) => p.canal).filter(Boolean))];
 
@@ -106,6 +141,25 @@ export default function Relatorios({ refreshKey }) {
         const link = document.createElement('a');
         link.href = url;
         link.download = `relatorio-marketing-${periodo.toLowerCase()}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function exportarKitsCSV() {
+        const cabecalho = ['Data', 'Movimentação', 'Kit', 'Quantidade', 'Responsável'];
+        const linhas = movimentacoesKits.map((mov) => [
+            new Date(mov.criadoEm).toLocaleString('pt-BR'),
+            mov.tipo || '',
+            `"${(mov.kitNome || '').replace(/"/g, '""')}"`,
+            mov.quantidade || 0,
+            `"${(mov.usuario?.nome || '').replace(/"/g, '""')}"`
+        ]);
+        const csv = [cabecalho.join(';'), ...linhas.map((linha) => linha.join(';'))].join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `relatorio-kits-${periodo.toLowerCase()}.csv`;
         link.click();
         URL.revokeObjectURL(url);
     }
@@ -293,6 +347,63 @@ export default function Relatorios({ refreshKey }) {
                                                 {STATUS_LABEL[pub.status] || pub.status}
                                             </span>
                                         </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+
+            <section className="card rel-kit-report">
+                <div className="rel-kit-heading">
+                    <div>
+                        <span className="section-label">Controle de kits</span>
+                        <p className="rel-kit-summary">
+                            {kitsMontados} unidades montadas · {movimentacoesKits.length} movimentações no período
+                        </p>
+                    </div>
+                    <button
+                        className="btn-outline"
+                        onClick={exportarKitsCSV}
+                        disabled={carregandoKits || movimentacoesKits.length === 0}
+                    >
+                        Exportar Kits CSV ↓
+                    </button>
+                </div>
+
+                {carregandoKits ? (
+                    <p className="empty-state">Carregando movimentações dos kits...</p>
+                ) : erroKits ? (
+                    <p className="empty-state rel-kit-error">{erroKits}</p>
+                ) : movimentacoesKits.length === 0 ? (
+                    <p className="empty-state">Nenhuma movimentação de kit encontrada para o período.</p>
+                ) : (
+                    <div className="rel-table-wrap">
+                        <table className="rel-table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Movimentação</th>
+                                    <th>Kit</th>
+                                    <th>Quantidade</th>
+                                    <th>Responsável</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {movimentacoesKits.map((mov) => (
+                                    <tr key={mov.id}>
+                                        <td className="rel-td-mono">
+                                            {new Date(mov.criadoEm).toLocaleString('pt-BR')}
+                                        </td>
+                                        <td>
+                                            <span className={`badge ${mov.tipo === 'SAIDA' ? 'badge-danger' : ''}`}>
+                                                {mov.tipo || '—'}
+                                            </span>
+                                        </td>
+                                        <td className="rel-td-title">{mov.kitNome}</td>
+                                        <td className="rel-td-mono">{mov.quantidade || 0}</td>
+                                        <td className="rel-td-mono">{mov.usuario?.nome || '—'}</td>
                                     </tr>
                                 ))}
                             </tbody>

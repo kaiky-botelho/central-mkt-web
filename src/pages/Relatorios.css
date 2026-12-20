@@ -36,6 +36,31 @@
     margin-bottom: 24px;
 }
 
+.rel-kit-report {
+    margin-top: 24px;
+}
+
+.rel-kit-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.rel-kit-summary {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+}
+
+.rel-kit-error {
+    color: var(--accent);
+}
+
 .rel-bar-list {
     display: flex;
     flex-direction: column;

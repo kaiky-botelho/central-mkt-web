@@ -24,6 +24,28 @@ const STATUS_LABEL = {
     NAO_PUBLICADO: 'NÃO PUBLICADO'
 };
 
+const STATUS_CLASS = {
+    RASCUNHO: 'status-rascunho',
+    AGUARDANDO: 'status-aguardando',
+    EM_PRODUCAO: 'status-producao',
+    PUBLICADO_NO_PRAZO: 'status-publicado',
+    PUBLICADO_COM_ATRASO: 'status-atraso',
+    NAO_PUBLICADO: 'status-nao-publicado'
+};
+
+// Imagem padrão minimalista em SVG (funciona offline e sem link quebrado)
+const IMAGEM_PADRAO =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+            <rect width="600" height="600" fill="#eef2f0"/>
+            <rect x="210" y="200" width="180" height="140" rx="14" fill="none" stroke="#9aa8a1" stroke-width="10"/>
+            <circle cx="255" cy="245" r="14" fill="#9aa8a1"/>
+            <path d="M225 325 L285 270 L325 305 L350 280 L380 325" fill="none" stroke="#9aa8a1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="300" y="395" text-anchor="middle" fill="#6b7a73" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="3">SEM ARTE</text>
+        </svg>`
+    );
+
 export default function Calendario({ refreshKey }) {
     const hoje = new Date();
 
@@ -42,6 +64,7 @@ export default function Calendario({ refreshKey }) {
     const [carregando, setCarregando] = useState(true);
     const [detalhe, setDetalhe] = useState(null);
     const [modalAberto, setModalAberto] = useState(false);
+    const [publicacaoEditando, setPublicacaoEditando] = useState(null);
     const [reloadLocal, setReloadLocal] = useState(0);
 
     useEffect(() => {
@@ -57,6 +80,32 @@ export default function Calendario({ refreshKey }) {
 
         carregarTudo();
     }, [refreshKey, reloadLocal]);
+
+    function abrirNovo() {
+        setPublicacaoEditando(null);
+        setModalAberto(true);
+    }
+
+    function abrirEdicao(pub, e) {
+        if (e) e.stopPropagation();
+        setDetalhe(null);
+        setPublicacaoEditando(pub);
+        setModalAberto(true);
+    }
+
+    async function handleExcluir(pub, e) {
+        if (e) e.stopPropagation();
+        const confirmou = window.confirm(`Deseja realmente excluir "${pub.titulo}"?`);
+        if (!confirmou) return;
+
+        try {
+            await api.delete(`/publicacoes/${pub.id}`);
+            if (detalhe?.id === pub.id) setDetalhe(null);
+            setReloadLocal((k) => k + 1);
+        } catch (err) {
+            alert(err.response?.data?.erro || 'Erro ao excluir publicação.');
+        }
+    }
 
     function isMesmoDia(d1, d2) {
         return (
@@ -84,8 +133,8 @@ export default function Calendario({ refreshKey }) {
         return `${dd}/${mm}`;
     }
 
-    function isStatusPerigo(status) {
-        return status === 'PUBLICADO_COM_ATRASO' || status === 'NAO_PUBLICADO';
+    function getStatusClass(status) {
+        return STATUS_CLASS[status] || 'status-rascunho';
     }
 
     function mudarMes(delta) {
@@ -183,11 +232,7 @@ export default function Calendario({ refreshKey }) {
                     <h1 className="page-title">Calendário</h1>
                 </div>
 
-                <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => setModalAberto(true)}
-                >
+                <button type="button" className="btn-primary" onClick={abrirNovo}>
                     + Novo Planejamento
                 </button>
             </div>
@@ -360,19 +405,15 @@ export default function Calendario({ refreshKey }) {
 
                                                     {primeiro && (
                                                         <div className="cal-mini-card">
-                                                            {primeiro.urlImagem ? (
-                                                                <img
-                                                                    src={primeiro.urlImagem}
-                                                                    alt={primeiro.titulo}
-                                                                    className="cal-mini-thumb"
-                                                                />
-                                                            ) : (
-                                                                <div className="cal-mini-placeholder" />
-                                                            )}
+                                                            <img
+                                                                src={primeiro.urlImagem || IMAGEM_PADRAO}
+                                                                alt={primeiro.titulo}
+                                                                className="cal-mini-thumb"
+                                                            />
                                                             <div className="cal-mini-info">
                                                                 <span className="cal-mini-channel">{primeiro.canal}</span>
                                                                 <span className="cal-mini-title">{primeiro.titulo}</span>
-                                                                <span className="cal-mini-status">
+                                                                <span className={`cal-mini-status ${getStatusClass(primeiro.status)}`}>
                                                                     {STATUS_LABEL[primeiro.status] || primeiro.status}
                                                                 </span>
                                                             </div>
@@ -407,27 +448,37 @@ export default function Calendario({ refreshKey }) {
                                                         className="cal-side-item"
                                                         onClick={() => setDetalhe(pub)}
                                                     >
-                                                        {pub.urlImagem ? (
-                                                            <img
-                                                                src={pub.urlImagem}
-                                                                alt={pub.titulo}
-                                                                className="cal-side-thumb"
-                                                            />
-                                                        ) : (
-                                                            <div className="cal-side-placeholder" />
-                                                        )}
-                                                        <div>
+                                                        <img
+                                                            src={pub.urlImagem || IMAGEM_PADRAO}
+                                                            alt={pub.titulo}
+                                                            className="cal-side-thumb"
+                                                        />
+                                                        <div className="cal-side-content">
                                                             <div className="cal-side-title">{pub.titulo}</div>
                                                             <div className="cal-side-meta">
                                                                 {pub.canal} · {formatarHora(pub.dataPlanejada)}
                                                                 {pub.autor?.nome ? ` · ${pub.autor.nome}` : ''}
                                                             </div>
-                                                            <span
-                                                                className={`cal-status-box ${isStatusPerigo(pub.status) ? 'danger' : ''
-                                                                    }`}
-                                                            >
+                                                            <span className={`cal-status-box ${getStatusClass(pub.status)}`}>
                                                                 {STATUS_LABEL[pub.status] || pub.status}
                                                             </span>
+
+                                                            <div className="cal-side-actions">
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn-mini-edit"
+                                                                    onClick={(e) => abrirEdicao(pub, e)}
+                                                                >
+                                                                    Editar
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn-mini-delete"
+                                                                    onClick={(e) => handleExcluir(pub, e)}
+                                                                >
+                                                                    Excluir
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 ))}
@@ -437,7 +488,7 @@ export default function Calendario({ refreshKey }) {
                                         <button
                                             type="button"
                                             className="cal-side-btn"
-                                            onClick={() => setModalAberto(true)}
+                                            onClick={abrirNovo}
                                         >
                                             + Novo Planejamento
                                         </button>
@@ -488,24 +539,17 @@ export default function Calendario({ refreshKey }) {
                                                     className="cal-week-card"
                                                     onClick={() => setDetalhe(pub)}
                                                 >
-                                                    {pub.urlImagem ? (
-                                                        <img
-                                                            src={pub.urlImagem}
-                                                            alt={pub.titulo}
-                                                            className="cal-week-thumb"
-                                                        />
-                                                    ) : (
-                                                        <div className="cal-week-placeholder">Sem arte</div>
-                                                    )}
+                                                    <img
+                                                        src={pub.urlImagem || IMAGEM_PADRAO}
+                                                        alt={pub.titulo}
+                                                        className="cal-week-thumb"
+                                                    />
 
                                                     <div className="cal-week-meta-row">
                                                         <span className="cal-week-time">
                                                             {formatarDiaMes(pub.dataPlanejada)} / {formatarHora(pub.dataPlanejada)}
                                                         </span>
-                                                        <span
-                                                            className={`cal-status-box ${isStatusPerigo(pub.status) ? 'danger' : ''
-                                                                }`}
-                                                        >
+                                                        <span className={`cal-status-box ${getStatusClass(pub.status)}`}>
                                                             {STATUS_LABEL[pub.status] || pub.status}
                                                         </span>
                                                     </div>
@@ -553,26 +597,17 @@ export default function Calendario({ refreshKey }) {
                                                     className="cal-week-card"
                                                     onClick={() => setDetalhe(pub)}
                                                 >
-                                                    {pub.urlImagem ? (
-                                                        <img
-                                                            src={pub.urlImagem}
-                                                            alt={pub.titulo}
-                                                            className="cal-editorial-thumb"
-                                                        />
-                                                    ) : (
-                                                        <div className="cal-week-placeholder" style={{ aspectRatio: '4 / 5' }}>
-                                                            Sem arte
-                                                        </div>
-                                                    )}
+                                                    <img
+                                                        src={pub.urlImagem || IMAGEM_PADRAO}
+                                                        alt={pub.titulo}
+                                                        className="cal-editorial-thumb"
+                                                    />
 
                                                     <div className="cal-week-meta-row">
                                                         <span className="cal-week-time">
                                                             {formatarDiaMes(pub.dataPlanejada)} / {formatarHora(pub.dataPlanejada)}
                                                         </span>
-                                                        <span
-                                                            className={`cal-status-box ${isStatusPerigo(pub.status) ? 'danger' : ''
-                                                                }`}
-                                                        >
+                                                        <span className={`cal-status-box ${getStatusClass(pub.status)}`}>
                                                             {STATUS_LABEL[pub.status] || pub.status}
                                                         </span>
                                                     </div>
@@ -599,17 +634,21 @@ export default function Calendario({ refreshKey }) {
                 </>
             )}
 
-            {/* MODAL DE NOVO PLANEJAMENTO */}
+            {/* MODAL DE NOVO / EDITAR PLANEJAMENTO */}
             <ModalPlanejamento
                 aberto={modalAberto}
-                onFechar={() => setModalAberto(false)}
+                publicacaoParaEditar={publicacaoEditando}
+                onFechar={() => {
+                    setModalAberto(false);
+                    setPublicacaoEditando(null);
+                }}
                 onSucesso={() => setReloadLocal((k) => k + 1)}
             />
 
-            {/* MODAL DE DETALHES */}
+            {/* MODAL DE DETALHES (MAIOR) */}
             {detalhe && (
                 <div className="modal-overlay" onClick={() => setDetalhe(null)}>
-                    <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+                    <div className="modal-box modal-box-lg" onClick={(e) => e.stopPropagation()}>
                         <button
                             className="modal-close"
                             type="button"
@@ -624,7 +663,9 @@ export default function Calendario({ refreshKey }) {
                         <h2 className="modal-title">{detalhe.titulo}</h2>
 
                         <div className="cal-detail-meta">
-                            <span>Status: {STATUS_LABEL[detalhe.status] || detalhe.status}</span>
+                            <span className={`cal-status-box ${getStatusClass(detalhe.status)}`}>
+                                {STATUS_LABEL[detalhe.status] || detalhe.status}
+                            </span>
                             <span>
                                 Planejado para: {new Date(detalhe.dataPlanejada).toLocaleString('pt-BR')}
                             </span>
@@ -635,13 +676,11 @@ export default function Calendario({ refreshKey }) {
                             )}
                         </div>
 
-                        {detalhe.urlImagem && (
-                            <img
-                                src={detalhe.urlImagem}
-                                alt={detalhe.titulo}
-                                className="cal-detail-img"
-                            />
-                        )}
+                        <img
+                            src={detalhe.urlImagem || IMAGEM_PADRAO}
+                            alt={detalhe.titulo}
+                            className="cal-detail-img"
+                        />
 
                         {detalhe.legenda && <p className="cal-detail-legenda">{detalhe.legenda}</p>}
 
@@ -656,6 +695,20 @@ export default function Calendario({ refreshKey }) {
                                     Abrir publicação →
                                 </a>
                             )}
+                            <button
+                                type="button"
+                                className="btn-primary"
+                                onClick={(e) => abrirEdicao(detalhe, e)}
+                            >
+                                Editar
+                            </button>
+                            <button
+                                type="button"
+                                className="btn-danger"
+                                onClick={(e) => handleExcluir(detalhe, e)}
+                            >
+                                Excluir
+                            </button>
                             <button
                                 type="button"
                                 className="btn-outline"

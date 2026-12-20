@@ -42,24 +42,24 @@ export default function App() {
         <Route
           path="/calendario"
           element={
-            <RotaPrivada onNovoPlanejamento="{abrirModal}">
-              <Calendario onNovoPlanejamento="{abrirModal}" refreshKey="{refreshKey}" />
+            <RotaPrivada onNovoPlanejamento={abrirModal}>
+              <Calendario onNovoPlanejamento={abrirModal} refreshKey={refreshKey} />
             </RotaPrivada>
           }
         />
         <Route
           path="/planejamento"
           element={
-            <RotaPrivada onNovoPlanejamento="{abrirModal}">
-              <Planejamento onNovoPlanejamento="{abrirModal}" refreshKey="{refreshKey}" />
+            <RotaPrivada onNovoPlanejamento={abrirModal}>
+              <Planejamento onNovoPlanejamento={abrirModal} refreshKey={refreshKey} />
             </RotaPrivada>
           }
         />
         <Route
           path="/relatorios"
           element={
-            <RotaPrivada onNovoPlanejamento="{abrirModal}">
-              <Relatorios refreshKey="{refreshKey}" />
+            <RotaPrivada onNovoPlanejamento={abrirModal}>
+              <Relatorios refreshKey={refreshKey} />
             </RotaPrivada>
           }
         />

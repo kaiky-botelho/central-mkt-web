@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '../services/api';
 import './ModalPlanejamento.css';
 
-export default function ModalPlanejamento({ aberto, onFechar, onSucesso }) {
+export default function ModalPlanejamento({
+    aberto,
+    onFechar,
+    onSucesso,
+    publicacaoParaEditar = null
+}) {
     const [titulo, setTitulo] = useState('');
     const [canal, setCanal] = useState('Instagram');
     const [formato, setFormato] = useState('');
@@ -11,6 +16,34 @@ export default function ModalPlanejamento({ aberto, onFechar, onSucesso }) {
     const [legenda, setLegenda] = useState('');
     const [erro, setErro] = useState('');
     const [salvando, setSalvando] = useState(false);
+
+    useEffect(() => {
+        if (!aberto) return;
+
+        if (publicacaoParaEditar) {
+            const d = new Date(publicacaoParaEditar.dataPlanejada);
+            const ano = d.getFullYear();
+            const mes = String(d.getMonth() + 1).padStart(2, '0');
+            const dia = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+
+            setTitulo(publicacaoParaEditar.titulo || '');
+            setCanal(publicacaoParaEditar.canal || 'Instagram');
+            setFormato(publicacaoParaEditar.formato || '');
+            setData(`${ano}-${mes}-${dia}`);
+            setHorario(`${hh}:${mm}`);
+            setLegenda(publicacaoParaEditar.legenda || '');
+        } else {
+            setTitulo('');
+            setCanal('Instagram');
+            setFormato('');
+            setData('');
+            setHorario('09:00');
+            setLegenda('');
+        }
+        setErro('');
+    }, [aberto, publicacaoParaEditar]);
 
     if (!aberto) return null;
 
@@ -23,20 +56,21 @@ export default function ModalPlanejamento({ aberto, onFechar, onSucesso }) {
             const usuarioSalvo = JSON.parse(localStorage.getItem('central_mkt_usuario') || '{}');
             const dataPlanejada = new Date(`${data}T${horario || '09:00'}:00`).toISOString();
 
-            await api.post('/publicacoes', {
+            const payload = {
                 titulo,
                 canal,
                 formato,
                 dataPlanejada,
                 legenda,
                 autorId: usuarioSalvo.id
-            });
+            };
 
-            setTitulo('');
-            setFormato('');
-            setData('');
-            setHorario('09:00');
-            setLegenda('');
+            if (publicacaoParaEditar?.id) {
+                await api.put(`/publicacoes/${publicacaoParaEditar.id}`, payload);
+            } else {
+                await api.post('/publicacoes', payload);
+            }
+
             onSucesso();
             onFechar();
         } catch (err) {
@@ -54,7 +88,9 @@ export default function ModalPlanejamento({ aberto, onFechar, onSucesso }) {
                 </button>
 
                 <span className="eyebrow">Mesa de Produção</span>
-                <h2 className="modal-title">Novo Planejamento</h2>
+                <h2 className="modal-title">
+                    {publicacaoParaEditar ? 'Editar Planejamento' : 'Novo Planejamento'}
+                </h2>
 
                 <form onSubmit={handleSubmit}>
                     <div className="modal-field">
@@ -137,7 +173,11 @@ export default function ModalPlanejamento({ aberto, onFechar, onSucesso }) {
 
                     <div className="modal-actions">
                         <button type="submit" className="btn-primary" disabled={salvando}>
-                            {salvando ? 'Salvando...' : 'Salvar Pauta'}
+                            {salvando
+                                ? 'Salvando...'
+                                : publicacaoParaEditar
+                                    ? 'Salvar Alterações'
+                                    : 'Salvar Pauta'}
                         </button>
                         <button type="button" className="btn-outline" onClick={onFechar}>
                             Cancelar

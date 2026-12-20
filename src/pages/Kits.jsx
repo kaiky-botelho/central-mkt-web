@@ -199,6 +199,15 @@ export default function Kits() {
         );
     }
 
+    function iniciarMontagem() {
+        setAba('MODELOS');
+        const disponiveis = kits.filter((kit) => calcularKitsDisponiveis(kit) > 0);
+        if (disponiveis.length === 1) {
+            setKitMontar(disponiveis[0]);
+            setQtdMontar(1);
+        }
+    }
+
     // Junta as movimentações de todos os kits em uma lista ordenada
     const historico = kits
         .flatMap((kit) =>
@@ -232,11 +241,20 @@ export default function Kits() {
                     <h1 className="page-title">Kits Onboarding</h1>
                 </div>
 
-                <div style={{ display: 'flex', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={iniciarMontagem}
+                        disabled={kits.length === 0}
+                        title={kits.length === 0 ? 'Cadastre um kit para iniciar a montagem.' : undefined}
+                    >
+                        Montar Kit
+                    </button>
                     <button className="btn-outline" onClick={() => setModalKit(true)}>
                         + Novo Kit
                     </button>
-                    <button className="btn-primary" onClick={abrirModalNovoItem}>
+                    <button className="btn-outline" onClick={abrirModalNovoItem}>
                         + Novo Item
                     </button>
                 </div>
@@ -401,7 +419,7 @@ export default function Kits() {
                                             <div className="kit-item-actions">
                                                 <button
                                                     type="button"
-                                                    className="btn-primary"
+                                                    className="btn-primary kit-mount-button"
                                                     disabled={disponiveis === 0}
                                                     onClick={() => {
                                                         setKitMontar(kit);

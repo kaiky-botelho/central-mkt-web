@@ -104,6 +104,11 @@
     flex-wrap: wrap;
 }
 
+.kit-mount-button {
+    width: 100%;
+    min-height: 44px;
+}
+
 .kit-recipe-list {
     list-style: none;
     padding: 0;
