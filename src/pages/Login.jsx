@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './Login.css';
 
@@ -7,12 +8,13 @@ const VETOR_DIREITA = 'https://i.pinimg.com/736x/07/f7/ba/07f7ba602f2fe7a8755526
 // Opção extra caso queira trocar algum dos lados:
 // const VETOR_EXTRA = 'https://i.pinimg.com/1200x/12/b9/6f/12b96faafbacf7407a880e98bc09658a.jpg';
 
-export default function Login({ onLogin }) {
+export default function Login() {
     const [email, setEmail] = useState('');
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
     const [erro, setErro] = useState('');
     const [carregando, setCarregando] = useState(false);
+    const navigate = useNavigate();
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -22,14 +24,16 @@ export default function Login({ onLogin }) {
         try {
             const { data } = await api.post('/auth/login', { email, senha });
 
-            localStorage.setItem('central_mkt_token', data.token);
-            localStorage.setItem('central_mkt_usuario', JSON.stringify(data.usuario));
-
-            if (onLogin) {
-                onLogin(data.usuario);
-            } else {
-                window.location.reload();
+            if (!data?.token) {
+                setErro('O servidor não retornou um token de acesso. Tente novamente.');
+                return;
             }
+
+            localStorage.setItem('central_mkt_token', data.token);
+            if (data.usuario) {
+                localStorage.setItem('central_mkt_usuario', JSON.stringify(data.usuario));
+            }
+            navigate('/', { replace: true });
         } catch (err) {
             setErro(err.response?.data?.erro || 'E-mail ou senha inválidos.');
         } finally {
